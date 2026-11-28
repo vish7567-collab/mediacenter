@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="അമ്പലപ്പാറ ഗ്രാമപഞ്ചായത്ത് വാർത്തകളും വീഡിയോകളും">
+  <title>അമ്പലപ്പാറ ഗ്രാമപഞ്ചായത്ത് - വാർത്തകളും വീഡിയോകളും</title>
+</head>
+<body>
+<style>
+    /* പ്രധാന ഗ്രിഡ് ലേഔട്ട് - മൊബൈലിൽ ഒരു വരിയിൽ 1 കാർഡ് */
+    .news-gallery-grid {
+        display: grid;
+        grid-template-columns: repeat(1, 1fr);
+        gap: 25px;
+        padding: 15px 0;
+        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        align-items: start;
+    }
+    /* കമ്പ്യൂട്ടർ/ടാബ്‌ലറ്റ് സ്ക്രീനുകളിൽ (768px-ൽ കൂടുതൽ) ഒരു വരിയിൽ കൃത്യം 3 കാർഡുകൾ */
+    @media (min-width: 768px) {
+        .news-gallery-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+    /* കോമൺ കാർഡ് സ്റ്റൈൽ */
+    .news-item-card {
+        background: #ffffff;
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.2s ease;
+        height: 100%;
+    }
+    .news-item-card:hover {
+        transform: translateY(-3px);
+    }
+    /* പേപ്പർ കട്ടിംഗ് ബോക്സ് - 16:9 വലിപ്പം */
+    .paper-cut-container {
+        width: 100%;
+        cursor: zoom-in;
+        position: relative;
+        background-color: #f9f9f9;
+        aspect-ratio: 16 / 9; 
+        overflow: hidden;
+    }
+    .paper-cut-container img {
+        width: 100% !important;
+        height: 100% !important;
+        display: block;
+        object-fit: contain; 
+        object-position: center top; 
+        background-color: #f0f0f0;
+    }
+    
+    /* യൂട്യൂബ് വീഡിയോ ബോക്സ് (16:9 ഫിക്സഡ് റെഷിയോ) */
+    .video-stream-box {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #000;
+    }
+    .video-stream-box iframe {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+    /* ടെക്സ്റ്റ് എഴുതുന്ന ഭാഗം */
+    .card-details {
+        padding: 18px;
+        border-top: 1px solid #eee;
+        background: #fff;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .content-tag {
+        display: inline-block;
+        padding: 4px 10px;
+        font-size: 11px;
+        text-transform: uppercase;
+        font-weight: bold;
+        border-radius: 50px;
+        margin-bottom: 12px;
+    }
+    .tag-paper { background-color: #e3f2fd; color: #1e88e5; }
+    .tag-stream { background-color: #ffebee; color: #e53935; }
+    
+    .content-heading {
+        font-size: 16px;
+        font-weight: 600;
+        margin: 0 0 15px 0;
+        color: #1a1a1a;
+        line-height: 1.5;
+    }
+    .content-heading a {
+        text-decoration: none;
+        color: inherit;
+    }
+    .content-heading a:hover {
+        color: #1e88e5;
+    }
+    /* താഴത്തെ സെക്ഷൻ (തീയതിയും പ്ലേ ബട്ടണും ഒരു വരിയിൽ വരാൻ) */
+    .card-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 10px;
+        border-top: 1px dashed #eee;
+    }
+    .content-date {
+        font-size: 13px;
+        color: #757575;
+        margin: 0;
+    }
+    /* --- കാർഡിന് ഉള്ളിൽ താഴെയുള്ള പ്ലേ ബട്ടൺ സ്റ്റൈൽ --- */
+    .card-play-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #e53935;
+        color: white;
+        padding: 5px 12px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: bold;
+        text-decoration: none;
+        transition: background 0.2s ease;
+    }
+    .card-play-btn:hover {
+        background: #d32f2f;
+    }
+    /* പ്ലേ ഐക്കൺ ത്രികോണം */
+    .btn-play-icon {
+        width: 0;
+        height: 0;
+        border-top: 6px solid transparent;
+        border-left: 10px solid white;
+        border-bottom: 6px solid transparent;
+    }
+    /* --- LIGHTBOX (ENLARGE) STYLES --- */
+    .image-lightbox-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.9);
+        z-index: 99999;
+        justify-content: center;
+        align-items: center;
+        cursor: zoom-out;
+    }
+    .expanded-image {
+        max-width: 90%;
+        max-height: 90%;
+        box-shadow: 0 0 30px rgba(0,0,0,0.5);
+        border: 4px solid #fff;
+        border-radius: 4px;
+        object-fit: contain;
+    }
+    .close-lightbox {
+        position: absolute;
+        top: 20px;
+        right: 30px;
+        color: #fff;
+        font-size: 40px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+</style>
+<div class="news-gallery-grid">
+    <!-- 1. കേരളോത്സവം 2026 സമാപനം -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/2026-11/WhatsApp%20Image%202026-11-09%20at%2012.27.27%20PM.jpeg" alt="നവംബർ 2 അങ്കണവാടി പ്രവേശനം നടന്നു" width="707" height="530">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/yauvatavatatainarae-utasavapapaealaimayakaka-tairasasaila-amapalapapaara-panacaayatata">കേരളോത്സവം 2026 സമാപനം</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: നവംബർ 8, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/NRu7x1xlS6E">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 1. അങ്കണവാടി പ്രവേശനം -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/2026-11/anganwadipravesanam.jpeg" alt="നവംബർ 2 അങ്കണവാടി പ്രവേശനം നടന്നു" width="707" height="398">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/navamba-2-amganavaatai-paravaesanaeatasavam-panacaayatata-tala-udaghaatanam-natananau">നവംബർ 2 അങ്കണവാടി പ്രവേശനം നടന്നു</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: നവംബർ 2, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/JTLgNq6lbPc">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 1. ഹരിതകർമ്മ സേനക്ക് സുരക്ഷാ കാർഡ് -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/healthcard.jpeg" alt="സ്വച്ഛതാ ഹി സേവ, സ്വച്ഛ് പാഠശാല" width="707" height="1009">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/haraitakamamasaenaamgananalautae-araeagayasamrakasanatataina-karautalaayai-amapalapapaara">ഹരിതകർമ്മസേനക്ക് ഹെൽത്ത് കാർഡും, മെഡിക്കൽ ക്യാമ്പും</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: ഒക്ടോബർ 23, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/YuIP_6lYLJk">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 1. സ്വച്ഛ് പാഠശാല -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/padasala.jpeg" alt="സ്വച്ഛതാ ഹി സേവ, സ്വച്ഛ് പാഠശാല" width="707" height="651">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/savacachataa-hai-saeva-savacacha-paathasaala-panacaayatatatala-udaghaatanam-baivaiepai">സ്വച്ഛതാ ഹി സേവ, സ്വച്ഛ് പാഠശാല</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: സെപ്റ്റംബർ 23, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="#">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 1. ബാല്യ സ്പന്ദനം -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/bal.jpeg" alt="ബാല്യ സ്പന്ദനം പദ്ധതിക്ക് തുടക്കം" width="707" height="1109">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/anakanavaataikalailae-kautataikalautae-araeagayaparaipaalanatataina-pautaiya-cauvatauvaepapa">ബാല്യ സ്പന്ദനം പദ്ധതിക്ക് തുടക്കം</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: സെപ്റ്റംബർ 9, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/CRfNTrC6n1o">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 1. തെരുവ് നായ വാക്സിനേഷൻ -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/naya.jpeg" alt="തെരുവ് നായ്ക്കളിലെ പേ വിഷ പ്രതിരോധ വാക്സിനേഷൻ" width="707" height="277">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/amapalapapaara-panacaayatatai-taerauva-naayakakakaka-paevaisa-paratairaeadha-kautataivaepapa">തെരുവ് നായ്ക്കളിലെ പേ വിഷ പ്രതിരോധ വാക്സിനേഷൻ</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: ആഗസ്റ്റ് 19, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="#">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 1. ഓണ കിറ്റ് വിതരണം -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/okakit.jpeg" alt="പാലിയേറ്റീവ് രോഗികൾക്കുള്ള ഓണ കിറ്റ് വിതരണം" width="707" height="774">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/sanaehatatanalai-onamaearaukakai-amapalapapaara-paalaiyaeraraiva-kautaumbananakaka">പാലിയേറ്റീവ് രോഗികൾക്കുള്ള ഓണ കിറ്റ് വിതരണം</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: ആഗസ്റ്റ് 18, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/bO2oc_cRLGY">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 1. ചിങ്ങം 1 കർഷക ദിനം -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/chingam1.jpeg" alt="ചിങ്ങം 1 കർഷക ദിനാചരണം" width="707" height="701">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/amapalapapaara-garaamapanacaayatata-cainanam-1-kasaka-dainam-acaraicacau">കർഷക ദിനാചരണം</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: ആഗസ്റ്റ് 17, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="#">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 1. ആരോഗ്യ ബോധവൽക്കരണ ക്വിസ് മത്സരം -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/ojas.jpeg" alt="ഉദ്ഘാടനവും പ്രഖ്യാപനവും പിന്നെ ഓജസ്പ്ലസ്സും" width="707" height="399">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/udaghaatanavaum-parakhayaapanavaum-painanae-ojasapalasasaum-amapalapapaara-chc-yai">അത്യാധുനിക ബയോകെമിസ്ട്രി അനലൈസർ ഉദ്ഘാടനം</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: ജൂലൈ 28, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/JPllH3iKXVg">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 1. ആരോഗ്യ ബോധവൽക്കരണ ക്വിസ് മത്സരം -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/stopdiarea.jpeg" alt="ആരോഗ്യസേനക്ക് ബോധവൽക്കരണക്ലാസ്" width="707" height="734">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/pakacacavayaadhaikakakaetairae-sairaea-idaisa-sararaeapapa-dayaraiya">ആരോഗ്യ ബോധവൽക്കരണ ക്ലാസ്</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: ജൂലൈ 24, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/01HWDbUcil8">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 1. ആരോഗ്യ ബോധവൽക്കരണ ക്വിസ് മത്സരം -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/stopedis.jpeg" alt="ആരോഗ്യ ബോധവൽക്കരണ ക്വിസ് മത്സരം" width="707" height="2436">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/pakacacavayaadhaikakakaetairae-sairaea-idaisa-sararaeapapa-dayaraiya">ആരോഗ്യ ബോധവൽക്കരണ ക്വിസ് മത്സരം</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: ജൂലൈ 24, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/lBDPHZu-4e8">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 1. കുരുമുളക് തൈകൾ വിതരണം ചെയ്തു -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/pepper.jpeg" alt="കുരുമുളക് തൈകൾ വിതരണം ചെയ്തു" width="707" height="610">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/amapalapapaara-panacaayatatainarae-vaasaika-padadhatai-50-sabasaidaiyai-kauraumaulaka-taai">കുരുമുളക് തൈകൾ വിതരണം ചെയ്തു</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: ജൂലൈ 14, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 1. ഭിന്നശേഷി ഉള്ളവര്‍ക്ക് സഹായ ഉപകരണങ്ങൾ -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/helpingaidsfordifferentlyabled.jpeg" alt="ഭിന്നശേഷി ഉള്ളവര്‍ക്ക് സഹായ ഉപകരണങ്ങൾ വിതരണം ചെയ്തു" width="707" height="1565">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/kaaraunayatatainarae-kaaitataananaumaayai-amapalapapaara-panacaayatata">ഭിന്നശേഷി ഉള്ളവര്‍ക്ക് സഹായ ഉപകരണങ്ങൾ വിതരണം ചെയ്തു</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: ജൂലൈ 14, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/e6bM4o7fzXg" target="_blank" rel="noopener noreferrer">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 2. വനിതകൾക്ക് ആത്മരക്ഷാ പരിശീലനം -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/athmaraksha.jpeg" alt="വനിതകൾക്ക് ആത്മരക്ഷാ പരിശീലനം" width="711" height="627">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/dhairatayautae-paekarautata-amapalapapaarayai-vanaitakakakaayai-atamarakasaa-paraisailanam">വനിതകൾക്ക് ആത്മരക്ഷാ പരിശീലനം.</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: ജൂലൈ 09, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/16Z7c7noS1s" target="_blank" rel="noopener noreferrer">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 3. അനുമോദന സദസ്സ് -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/prathibha.jpeg" alt="മികച്ച വിജയം കൈവരിച്ച വിദ്യാര്‍ത്ഥികൾക്കുള്ള അനുമോദന സദസ്സ്" width="464" height="681">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/paraikasakalai-tailakakamaanana-vaijayam-kaaivaraicaca-amapalapapaarayailae-parataibhakakaka">മികച്ച വിജയം കൈവരിച്ച വിദ്യാര്‍ത്ഥികൾക്കുള്ള അനുമോദന സദസ്സ്.</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: ജൂൺ 27, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/ENQXX6HFouQ" target="_blank" rel="noopener noreferrer">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 4. ചെണ്ടുമല്ലിത്തൈ വിതരണം -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/CHENDUMALLI.jpeg" alt="ചെണ്ടുമല്ലിത്തൈ വിതരണം" width="707" height="756">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/onatatainae-varavaekakaunanataina-pausapakarsai-vayaapakamaakakaa-amapalapapaara-panacaayatata">ചെണ്ടുമല്ലിത്തൈ വിതരണം.</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: ജൂൺ 10, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/DzrqvJVp36A" target="_blank" rel="noopener noreferrer">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 5. ലോകകപ്പ് വിളംബര യാത്ര -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/footballworldcup.jpeg" alt="ലോകകപ്പ് വിളംബര യാത്ര" width="707" height="740">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/phautabaea-laharaiyai-amapalapapaara-laeakakapapainae-varavaerara-vailambara-raalaiyaum-daijae">ലോകകപ്പ് വിളംബര യാത്ര.</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: ജൂൺ 10, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/_XlmHNhTbH0" target="_blank" rel="noopener noreferrer">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 6. ജാഗ്രതാസമിതി സെമിനാര്‍ -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/JAGRATHASAMITHISEMINAR.jpeg" alt="ജാഗ്രതാസമിതി അംഗങ്ങൾക്കുള്ള ബോധവൽക്കരണ സെമിനാര്‍" width="707" height="549">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/satarai-saisau-saurakasayakaka-mauganana-amapalapapaarayai-jaagarataa-samaitai">ജാഗ്രതാസമിതി അംഗങ്ങൾക്കുള്ള ബോധവൽക്കരണ സെമിനാര്‍.</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: ജൂൺ 09, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/ICCe8Lb3JuE" target="_blank" rel="noopener noreferrer">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 7. അങ്കണവാടി പരിശീലനം -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/ANGANWADIPARISEELANAM.jpeg" alt="അങ്കണവാടി വര്‍ക്കര്‍മാര്‍ക്കുള്ള പരിശീലനം" width="707" height="676">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/araeagayamaulala-naalaekaka-kaaikaeatata-amapalapapaara-anakanavaatai-haepamaakakaum-paacaka">അങ്കണവാടി വര്‍ക്കര്‍മാര്‍ക്കുള്ള പരിശീലനം.</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: മെയ് 20, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/Hc4VDIXzOaU" target="_blank" rel="noopener noreferrer">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 8. പാലിയേറ്റീവ് കുടുംബ സംഗമം -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/palliativekudumbasangamam.jpeg" alt="പാലിയേറ്റീവ് കുടുംബ സംഗമം" width="707" height="1003">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="https://ambalapparapanchayat.lsgkerala.gov.in/ml/news/kaaraunayatatainarae-tanavairaicaca-amapalapapaara-maunanauuraealam-pae-panakaetautata">പാലിയേറ്റീവ് കുടുംബ സംഗമം.</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: മെയ് 19, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/BOsewWyBlUo" target="_blank" rel="noopener noreferrer">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 9. ശുചിത്വം കാക്കാൻ കാവൽ കണ്ണുകൾ -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/survilancecamera.jpeg" alt="ശുചിത്വം കാക്കാൻ കാവൽ കണ്ണുകൾ" width="707" height="738">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="#">ശുചിത്വം കാക്കാൻ കാവൽ കണ്ണുകൾ</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: മെയ് 18, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="#" target="_blank" rel="noopener noreferrer">വീഡിയോ&nbsp;</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 10. ജീവൻരക്ഷാ പരിശീലനം -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/jeevanrakshapariseelanam.jpeg" alt="ജീവൻരക്ഷാ പരിശീലനം" width="707" height="2073">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="#">ജീവൻരക്ഷാ പരിശീലനം</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: മെയ് 15, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/zbfHDZkkDZ8" target="_blank" rel="noopener noreferrer">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+    <!-- 11. മെഗാ തൊഴിൽമേള -->
+    <div class="news-item-card">
+        <div class="paper-cut-container" onclick="var imgSrc = this.getElementsByTagName(&apos;img&apos;)[0].src; document.getElementById(&apos;lightboxImg&apos;).src = imgSrc; document.getElementById(&apos;lightboxOverlay&apos;).style.display=&apos;flex&apos;; document.body.style.overflow=&apos;hidden&apos;;">
+            <img src="https://cdn.web.lsgkerala.gov.in/G090301/public-files/inline-images/megathozhilmela.jpeg" alt="മെഗാ തൊഴിൽമേള" width="707" height="1440">
+        </div>
+        <div class="card-details">
+            <div>
+                <p>
+                    <span class="content-tag tag-paper">പത്രവാർത്ത &amp; വീഡിയോ</span>
+                </p>
+                <h3 class="content-heading">
+                    <a href="#">മെഗാ തൊഴിൽമേള.</a>
+                </h3>
+            </div>
+            <div class="card-footer">
+                <p class="content-date">
+                    തീയതി: ഫെബ്രുവരി 22, 2026
+                </p>
+                <div class="btn-play-icon">
+                    &nbsp;
+                </div>
+                <p>
+                    <a class="card-play-btn" href="https://youtu.be/ENQXX6HFouQ" target="_blank" rel="noopener noreferrer">വീഡിയോ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- LIGHTBOX ELEMENT -->
+<div class="image-lightbox-overlay" id="lightboxOverlay" onclick="this.style.display=&apos;none&apos;; document.body.style.overflow=&apos;auto&apos;;">
+    <span class="close-lightbox">×</span> <img class="expanded-image" src="" alt="Enlarged view" id="lightboxImg">
+</div>
+</body>
+</html>
