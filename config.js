@@ -1,4 +1,4 @@
-// Cloudflare Worker deploy ചെയ്ത ശേഷം ലഭിക്കുന്ന URL ഇവിടെ നൽകുക.
+// Cloudflare Worker API URL
 window.APP_CONFIG = {
-  API_BASE: "https://YOUR-WORKER-NAME.YOUR-SUBDOMAIN.workers.dev"
+  API_BASE: "https://white-fire-e0mediacenter-apid0.vish7567.workers.dev"
 };
