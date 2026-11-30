@@ -78,7 +78,7 @@ body{margin:0;background:linear-gradient(180deg,#eaf4ef 0,#f6f8f7 300px);color:v
 <script>
 "use strict";
 const API_BASE=window.APP_CONFIG?.API_BASE||"";
-const PAGE_SIZE=10;
+const PAGE_SIZE=15;
 const gallery=document.getElementById("newsGallery");
 const statusEl=document.getElementById("status");
 const resultCountEl=document.getElementById("resultCount");
@@ -98,7 +98,7 @@ function renderPage(){
   const imageUrl=safeUrl(item.imageUrl),newsUrl=safeUrl(item.newsUrl),youtubeUrl=safeUrl(item.youtubeUrl);
   const title=esc(item.title||"തലക്കെട്ടില്ലാത്ത വാർത്ത");
   return '<article class="news-item-card">'+
-   '<div class="paper-cut-container" onclick="openLightbox(this)" role="button" tabindex="0" onkeydown="if(event.key===\\'Enter\\'||event.key===\\' \\'){event.preventDefault();openLightbox(this)}"><img src="'+esc(imageUrl)+'" alt="'+title+'" loading="lazy" onerror="this.style.objectFit=\\'contain\\';this.alt=\\'ചിത്രം ലഭ്യമല്ല\\'"></div>'+
+   '<div class="paper-cut-container" onclick="openLightbox(this)" role="button" tabindex="0" onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();openLightbox(this)}"><img src="'+esc(imageUrl)+'" alt="'+title+'" loading="lazy" onerror="this.style.objectFit=&quot;contain&quot;;this.alt=&quot;ചിത്രം ലഭ്യമല്ല&quot;"></div>'+
    '<div class="card-details"><div><span class="content-tag">'+esc(item.category||"പത്രവാർത്ത")+'</span><h3 class="content-heading">'+(newsUrl!=="#"?'<a href="'+esc(newsUrl)+'" target="_blank" rel="noopener noreferrer">'+title+'</a>':title)+'</h3></div>'+
    '<div class="card-footer"><p class="content-date">◷ '+esc(item.date||"")+'</p>'+(youtubeUrl!=="#"?'<a class="card-play-btn" href="'+esc(youtubeUrl)+'" target="_blank" rel="noopener noreferrer">▶ വീഡിയോ</a>':"")+'</div></div></article>';
  }).join(""):'<div class="empty-state"><strong>വാർത്തകൾ ലഭ്യമല്ല</strong>പുതിയ വാർത്തകൾ പിന്നീട് ഇവിടെ കാണാം.</div>';
