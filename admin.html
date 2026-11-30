@@ -5,16 +5,17 @@
 <section class="panel" id="loginPanel"><h1>Media Center – Admin Login</h1><label>Username</label><input id="username" autocomplete="username"><label>Password</label><input id="password" type="password" autocomplete="current-password"><button onclick="login()">Login</button><div id="loginMsg" class="msg hidden"></div></section>
 <section class="panel hidden" id="adminPanel"><div class="top"><h1>വാർത്താ കാർഡുകൾ നിയന്ത്രിക്കുക</h1><button class="light" onclick="logout()">Logout</button></div>
 <p>നിലവിലുള്ള കാർഡുകളുടെ വാർത്താ ലിങ്ക്, ചിത്രം, YouTube ലിങ്ക് എന്നിവ Edit ചെയ്യാം. പഴയ കാർഡുകൾ നീക്കം ചെയ്യില്ല.</p>
-<div id="listMsg" class="msg hidden"></div><div id="newsList" class="card-list">കാർഡുകൾ ലോഡ് ചെയ്യുന്നു...</div>
-</section>
-<section class="panel hidden" id="formPanel"><h2 id="formHeading">പുതിയ വാർത്താ കാർഡ്</h2><form id="newsForm">
+<section class="panel" id="formPanel"><h2 id="formHeading">പുതിയ വാർത്താ കാർഡ്</h2><form id="newsForm">
 <label>വാർത്തയുടെ തലക്കെട്ട് *</label><input id="title" required>
 <div class="grid"><div><label>തീയതി *</label><input id="date" type="date" required></div><div><label>വിഭാഗം</label><select id="category"><option>പത്രവാർത്ത & വീഡിയോ</option><option>പത്രവാർത്ത</option><option>വീഡിയോ</option></select></div></div>
 <label>ചിത്രത്തിന്റെ Hyperlink (Image URL) *</label><input id="imageUrl" type="url" placeholder="https://..." required>
 <label>വാർത്തയുടെ Hyperlink (News URL)</label><input id="newsUrl" type="url" placeholder="https://...">
 <label>YouTube വീഡിയോ Hyperlink</label><input id="youtubeUrl" type="url" placeholder="https://...">
 <div class="form-actions"><button type="submit" id="submitBtn">Save & Publish</button><button type="button" class="light" onclick="newCard()">പുതിയ കാർഡ്</button><button type="button" class="light" onclick="cancelEdit()">Cancel</button></div><div id="saveMsg" class="msg hidden"></div>
-</form></section></main>
+</form></section>
+<div id="listMsg" class="msg hidden"></div><div id="newsList" class="card-list">കാർഡുകൾ ലോഡ് ചെയ്യുന്നു...</div>
+</section>
+</main>
 <script src="config.js"></script><script>
 const API=(window.APP_CONFIG?.API_BASE||"").replace(/\/$/,"");let token="",editingId=null,newsItems=[];
 const $=id=>document.getElementById(id);
@@ -26,6 +27,6 @@ async function loadCards(){try{newsItems=await api("/api/news");$("newsList").in
 function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function editCard(encoded){const id=decodeURIComponent(encoded);const item=newsItems.find(x=>String(x.id)===id);if(!item)return;editingId=id;$("formHeading").textContent="കാർഡ് വിവരങ്ങൾ / Hyperlinks Edit ചെയ്യുക";$("title").value=item.title||"";$("date").value=item.date||"";$("category").value=item.category||"പത്രവാർത്ത & വീഡിയോ";$("imageUrl").value=item.imageUrl||"";$("newsUrl").value=item.newsUrl||"";$("youtubeUrl").value=item.youtubeUrl||"";$("submitBtn").textContent="Update Card";$("formPanel").scrollIntoView({behavior:"smooth"});$("saveMsg").classList.add("hidden")}
 function newCard(){$("newsForm").reset();editingId=null;$("formHeading").textContent="പുതിയ വാർത്താ കാർഡ്";$("submitBtn").textContent="Save & Publish";$("saveMsg").classList.add("hidden")}
-function cancelEdit(){newCard();$("formPanel").classList.add("hidden")}
+function cancelEdit(){newCard();$("formPanel").scrollIntoView({behavior:"smooth"})}
 $("newsForm").addEventListener("submit",async e=>{e.preventDefault();try{const data={title:$("title").value.trim(),date:$("date").value,imageUrl:$("imageUrl").value.trim(),newsUrl:$("newsUrl").value.trim(),youtubeUrl:$("youtubeUrl").value.trim(),category:$("category").value};const path=editingId?"/api/news/"+encodeURIComponent(editingId):"/api/news";const d=await api(path,{method:editingId?"PUT":"POST",headers:{"Authorization":"Bearer "+token},body:JSON.stringify(data)});show("saveMsg",editingId?"കാർഡ് വിവരങ്ങളും Hyperlinks-ഉം വിജയകരമായി Update ചെയ്തു.":"പുതിയ കാർഡ് പ്രസിദ്ധീകരിച്ചു.");newCard();await loadCards()}catch(e){show("saveMsg",e.message)}});
 </script></body></html>
