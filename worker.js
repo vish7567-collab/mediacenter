@@ -30,11 +30,15 @@ async function gh(env, path, options={}){
 async function readNews(env){
   const path=`/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/data/news.json?ref=${env.GITHUB_BRANCH||"main"}`;
   const r=await gh(env,path);
-  if(r.status===404)return [];
+  // Missing data file must never be treated as an empty list during publishing.
+  if(r.status===404)throw new Error("data/news.json കണ്ടെത്താനായില്ല. പഴയ ഡാറ്റ സുരക്ഷയ്ക്കായി Save നിർത്തി.");
   if(!r.ok)throw new Error("GitHub read error: "+r.status);
   const d=await r.json();
+  if(!d.content || typeof d.content!=="string")throw new Error("GitHub-ൽ news.json വായിക്കാനായില്ല. പഴയ ഡാറ്റ മാറ്റിയിട്ടില്ല.");
   const bytes=Uint8Array.from(atob(d.content.replace(/\n/g,"")),c=>c.charCodeAt(0));
-  return JSON.parse(new TextDecoder().decode(bytes));
+  const items=JSON.parse(new TextDecoder().decode(bytes));
+  if(!Array.isArray(items))throw new Error("news.json-ലെ ഡാറ്റാ ഘടന ശരിയല്ല. പഴയ ഡാറ്റ സുരക്ഷയ്ക്കായി Save നിർത്തി.");
+  return items;
 }
 export default {
  async fetch(request,env){
@@ -62,8 +66,9 @@ export default {
     items.unshift({id:"news-"+Date.now(),...item});
     const path=`/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/data/news.json`;
     const existing=await gh(env,path+"?ref="+(env.GITHUB_BRANCH||"main"));
-    let sha;
-    if(existing.ok)sha=(await existing.json()).sha;
+    if(!existing.ok)throw new Error("നിലവിലെ news.json സുരക്ഷിതമായി പരിശോധിക്കാനായില്ല ("+existing.status+"). പഴയ ഡാറ്റ മാറ്റിയിട്ടില്ല.");
+    const sha=(await existing.json()).sha;
+    if(!sha)throw new Error("GitHub file SHA ലഭിച്ചില്ല. പഴയ ഡാറ്റ മാറ്റിയിട്ടില്ല.");
     const content=btoa(String.fromCharCode(...enc.encode(JSON.stringify(items,null,2))));
     const put=await gh(env,path,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({
       message:"Publish news card: "+item.title,content,branch:env.GITHUB_BRANCH||"main",...(sha?{sha}:{})
