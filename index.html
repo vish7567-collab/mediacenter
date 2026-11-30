@@ -130,7 +130,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeLightbox();});
 async function loadNews(){
  try{
   if(!API_BASE)throw new Error("Cloudflare Worker URL config.js-ൽ ചേർത്തിട്ടില്ല.");
-  const response=await fetch(API_BASE.replace(/\\/$/,"")+"/api/news",{cache:"no-store"});
+  const response=await fetch(API_BASE.replace(/\/$/,"")+"/api/news",{cache:"no-store"});
   if(!response.ok)throw new Error("വാർത്തകൾ ലഭ്യമാക്കാനായില്ല ("+response.status+").");
   const data=await response.json();
   if(!Array.isArray(data))throw new Error("വാർത്താ ഡാറ്റയുടെ ഘടന ശരിയല്ല.");
