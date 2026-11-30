@@ -54,6 +54,32 @@ export default {
    if(url.pathname==="/api/news"&&request.method==="GET"){
     return json(await readNews(env));
    }
+   if(url.pathname.startsWith("/api/news/")&&request.method==="PUT"){
+    const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/,"");
+    if(!await validToken(token,env))return json({error:"Session expired. വീണ്ടും Login ചെയ്യുക."},401);
+    const id=decodeURIComponent(url.pathname.slice("/api/news/".length));
+    if(!id)return json({error:"News ID ആവശ്യമാണ്."},400);
+    const patch=await request.json();
+    for(const field of ["imageUrl","newsUrl","youtubeUrl"]){
+      if(patch[field]&&!/^https?:\\/\\//i.test(patch[field]))return json({error:"ശരിയായ URL നൽകുക."},400);
+    }
+    if(!patch.title||!patch.date||!patch.imageUrl)return json({error:"Title, Date, Image URL നിർബന്ധമാണ്."},400);
+    const items=await readNews(env);
+    const index=items.findIndex(item=>String(item.id)===id);
+    if(index<0)return json({error:"ഈ കാർഡ് കണ്ടെത്താനായില്ല."},404);
+    items[index]={...items[index],...patch,id:items[index].id};
+    const path=`/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/data/news.json`;
+    const existing=await gh(env,path+"?ref="+(env.GITHUB_BRANCH||"main"));
+    if(!existing.ok)throw new Error("നിലവിലെ news.json പരിശോധിക്കാനായില്ല. പഴയ ഡാറ്റ മാറ്റിയിട്ടില്ല.");
+    const sha=(await existing.json()).sha;
+    if(!sha)throw new Error("GitHub file SHA ലഭിച്ചില്ല. പഴയ ഡാറ്റ മാറ്റിയിട്ടില്ല.");
+    const content=btoa(String.fromCharCode(...enc.encode(JSON.stringify(items,null,2))));
+    const put=await gh(env,path,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      message:"Update news card links: "+patch.title,content,branch:env.GITHUB_BRANCH||"main",sha
+    })});
+    if(!put.ok)return json({error:"GitHub update failed: "+await put.text()},502);
+    return json({success:true,updatedId:id});
+   }
    if(url.pathname==="/api/news"&&request.method==="POST"){
     const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/,"");
     if(!await validToken(token,env))return json({error:"Session expired. വീണ്ടും Login ചെയ്യുക."},401);
