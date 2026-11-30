@@ -1,6 +1,6 @@
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+  "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type,Authorization"
 };
 const json = (data, status=200) => new Response(JSON.stringify(data), {
@@ -55,13 +55,13 @@ export default {
     return json(await readNews(env));
    }
    if(url.pathname.startsWith("/api/news/")&&request.method==="PUT"){
-    const token=(request.headers.get("Authorization")||"").replace(/^Bearer\\s+/,"");
+    const token=(request.headers.get("Authorization")||"").replace(/^Bearer\s+/,"");
     if(!await validToken(token,env))return json({error:"Session expired. വീണ്ടും Login ചെയ്യുക."},401);
     const id=decodeURIComponent(url.pathname.slice("/api/news/".length));
     if(!id)return json({error:"News ID ആവശ്യമാണ്."},400);
     const patch=await request.json();
     for(const field of ["imageUrl","newsUrl","youtubeUrl"]){
-      if(patch[field]&&!/^https?:\\/\\//i.test(patch[field]))return json({error:"ശരിയായ URL നൽകുക."},400);
+      if(patch[field]&&!/^https?:\/\//i.test(patch[field]))return json({error:"ശരിയായ URL നൽകുക."},400);
     }
     if(!patch.title||!patch.date||!patch.imageUrl)return json({error:"Title, Date, Image URL നിർബന്ധമാണ്."},400);
     const items=await readNews(env);
