@@ -45,6 +45,9 @@ body{margin:0;background:#ffffff;color:var(--ink);font-family:"Anek Malayalam","
 .content-date{font-size:12px;color:var(--muted);margin:0}
 .card-play-btn{display:inline-flex;align-items:center;gap:6px;background:#fff0ef;color:#c83732;padding:7px 11px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;white-space:nowrap;transition:.2s}
 .card-play-btn:hover{background:#d83e37;color:#fff}
+.whatsapp-share-btn{display:inline-flex;align-items:center;gap:6px;background:#e8f8ee;color:#168447;padding:7px 11px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;white-space:nowrap;transition:.2s}
+.whatsapp-share-btn:hover{background:#168447;color:#fff}
+.card-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
 .pagination-wrap{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap;margin:30px 0 10px}
 .page-btn{min-width:39px;height:39px;padding:0 12px;border:1px solid #dce8e2;border-radius:10px;background:#fff;color:var(--green);font:700 13px inherit;cursor:pointer;box-shadow:0 2px 5px #18332d08;transition:.2s}
 .page-btn:hover:not(:disabled){border-color:var(--green);background:#edf6f2}
@@ -100,10 +103,13 @@ function renderPage(){
  gallery.innerHTML=pageItems.length?pageItems.map(item=>{
   const imageUrl=safeUrl(item.imageUrl),newsUrl=safeUrl(item.newsUrl),youtubeUrl=safeUrl(item.youtubeUrl);
   const title=esc(item.title||"തലക്കെട്ടില്ലാത്ത വാർത്ത");
+  const shareUrl=newsUrl!=="#"?newsUrl:window.location.href;
+  const shareText=encodeURIComponent((item.title||"വാർത്ത")+"\\n"+shareUrl);
+  const shareLink="https://wa.me/?text="+shareText;
   return '<article class="news-item-card">'+
    '<div class="paper-cut-container" onclick="openLightbox(this)" role="button" tabindex="0" onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();openLightbox(this)}"><img src="'+esc(imageUrl)+'" alt="'+title+'" loading="lazy" onerror="this.style.objectFit=&quot;contain&quot;;this.alt=&quot;ചിത്രം ലഭ്യമല്ല&quot;"></div>'+
    '<div class="card-details"><div><span class="content-tag">'+esc(item.category||"പത്രവാർത്ത")+'</span><h3 class="content-heading">'+(newsUrl!=="#"?'<a href="'+esc(newsUrl)+'" target="_blank" rel="noopener noreferrer">'+title+'</a>':title)+'</h3></div>'+
-   '<div class="card-footer"><p class="content-date">◷ '+esc(item.date||"")+'</p>'+(youtubeUrl!=="#"?'<a class="card-play-btn" href="'+esc(youtubeUrl)+'" target="_blank" rel="noopener noreferrer">▶ വീഡിയോ</a>':"")+'</div></div></article>';
+   '<div class="card-footer"><p class="content-date">◷ '+esc(item.date||"")+'</p><div class="card-actions">'+(youtubeUrl!=="#"?'<a class="card-play-btn" href="'+esc(youtubeUrl)+'" target="_blank" rel="noopener noreferrer">▶ വീഡിയോ</a>':"")+'<a class="whatsapp-share-btn" href="'+shareLink+'" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp-ൽ ഷെയർ ചെയ്യുക">◉ WhatsApp</a></div></div></div></article>';
  }).join(""):'<div class="empty-state"><strong>വാർത്തകൾ ലഭ്യമല്ല</strong>പുതിയ വാർത്തകൾ പിന്നീട് ഇവിടെ കാണാം.</div>';
  resultCountEl.innerHTML=total?'ആകെ <strong>'+total+'</strong> വാർത്തകൾ':"വാർത്തകളൊന്നും ലഭ്യമല്ല";
  statusEl.textContent=total?(start+1)+" – "+Math.min(start+PAGE_SIZE,total)+" വാർത്തകൾ കാണിക്കുന്നു":"";
