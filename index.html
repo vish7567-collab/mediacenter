@@ -44,7 +44,7 @@ body{margin:0;background:#ffffff;color:var(--ink);font-family:"Anek Malayalam","
 .card-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:12px;border-top:1px solid #edf1ef}
 .content-date{font-size:12px;color:var(--muted);margin:0}
 .card-play-btn{display:inline-flex;align-items:center;gap:6px;background:#fff0ef;color:#c83732;padding:7px 11px;border-radius:8px;font-size:11px;font-weight:800;text-decoration:none;white-space:nowrap;transition:.2s}
-.card-play-btn:hover{background:#d83e37;color:#fff}
+.card-play-btn:hover{background:#d83e37;color:#fff}.drive-gallery-btn{background:#e7f4f5;color:#087f83;padding:7px 10px;border-radius:8px;font-size:11px;font-weight:800;border:0;cursor:pointer}.drive-gallery-btn:hover{background:#078b91;color:#fff}.drive-modal{display:none;position:fixed;inset:0;z-index:100000;background:#071b27ef;padding:3vh 3vw;align-items:center;justify-content:center}.drive-modal-box{width:min(1100px,96vw);height:94vh;background:#fff;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}.drive-modal-head{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:#174a8b;color:#fff;font-weight:700}.drive-modal-close{background:#fff;color:#174a8b;border:0;border-radius:8px;padding:6px 13px;font-size:22px;cursor:pointer}.drive-modal iframe{border:0;width:100%;height:100%;flex:1}
 .whatsapp-share-btn{display:inline-flex;align-items:center;justify-content:center;background:#e8f8ee;color:#168447;padding:7px;width:36px;height:32px;border-radius:8px;text-decoration:none;transition:.2s}.whatsapp-share-btn svg{width:19px;height:19px;fill:currentColor;display:block}
 .whatsapp-share-btn:hover{background:#168447;color:#fff}
 .card-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
@@ -79,7 +79,7 @@ body{margin:0;background:#ffffff;color:var(--ink);font-family:"Anek Malayalam","
 <div class="pagination-info" id="paginationInfo"></div>
 <footer class="site-footer">അമ്പലപ്പാറ ഗ്രാമപഞ്ചായത്ത് · ഔദ്യോഗിക വാർത്താ ശേഖരം</footer>
 </main>
-<div class="image-lightbox-overlay" id="lightboxOverlay" onclick="closeLightbox()"><span class="close-lightbox" aria-label="Close">×</span><img class="expanded-image" src="" alt="വലുതാക്കിയ ചിത്രം" id="lightboxImg"></div>
+<div class="drive-modal" id="driveModal" onclick="if(event.target===this)closeDriveGallery()"><div class="drive-modal-box"><div class="drive-modal-head"><span id="driveModalTitle">ഫോട്ടോകൾ / വീഡിയോകൾ</span><button class="drive-modal-close" onclick="closeDriveGallery()">×</button></div><iframe id="driveGalleryFrame" title="Google Drive ഫോട്ടോ വീഡിയോ ഗാലറി" allow="autoplay"></iframe></div></div><div class="image-lightbox-overlay" id="lightboxOverlay" onclick="closeLightbox()"><span class="close-lightbox" aria-label="Close">×</span><img class="expanded-image" src="" alt="വലുതാക്കിയ ചിത്രം" id="lightboxImg"></div>
 <script src="config.js"></script>
 <script>
 "use strict";
@@ -103,13 +103,14 @@ function renderPage(){
  gallery.innerHTML=pageItems.length?pageItems.map(item=>{
   const imageUrl=safeUrl(item.imageUrl),newsUrl=safeUrl(item.newsUrl),youtubeUrl=safeUrl(item.youtubeUrl);
   const title=esc(item.title||"തലക്കെട്ടില്ലാത്ത വാർത്ത");
+  const driveFolderUrl=safeUrl(item.driveFolderUrl||"");
   const shareUrl=newsUrl!=="#"?newsUrl:window.location.href;
   const shareText=encodeURIComponent((item.title||"വാർത്ത")+"\n"+shareUrl);
   const shareLink="https://wa.me/?text="+shareText;
   return '<article class="news-item-card">'+
    '<div class="paper-cut-container" onclick="openLightbox(this)" role="button" tabindex="0" onkeydown="if(event.keyCode===13||event.keyCode===32){event.preventDefault();openLightbox(this)}"><img src="'+esc(imageUrl)+'" alt="'+title+'" loading="lazy" onerror="this.style.objectFit=&quot;contain&quot;;this.alt=&quot;ചിത്രം ലഭ്യമല്ല&quot;"></div>'+
    '<div class="card-details"><div><span class="content-tag">'+esc(item.category||"പത്രവാർത്ത")+'</span><h3 class="content-heading">'+(newsUrl!=="#"?'<a href="'+esc(newsUrl)+'" target="_blank" rel="noopener noreferrer">'+title+'</a>':title)+'</h3></div>'+
-   '<div class="card-footer"><p class="content-date">◷ '+esc(item.date||"")+'</p><div class="card-actions">'+(youtubeUrl!=="#"?'<a class="card-play-btn" href="'+esc(youtubeUrl)+'" target="_blank" rel="noopener noreferrer">▶ വീഡിയോ</a>':"")+'<a class="whatsapp-share-btn" href="'+shareLink+'" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp-ൽ ഷെയർ ചെയ്യുക" title="WhatsApp-ൽ ഷെയർ ചെയ്യുക"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.2A12.6 12.6 0 0 0 5.1 22.1L3.4 28.6l6.7-1.7A12.7 12.7 0 1 0 16 3.2Zm0 22.8a10.1 10.1 0 0 1-5.1-1.4l-.4-.2-3.9 1 1-3.8-.3-.4A10.2 10.2 0 1 1 16 26Zm5.6-7.6c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.3 8.3 0 0 1-2.5-1.5 9.3 9.3 0 0 1-1.7-2.1c-.2-.3 0-.5.1-.7l.5-.6.3-.5c.1-.2 0-.4 0-.6s-.7-1.7-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.2-1.2 2.8 1.2 3.2 1.4 3.4a12.4 12.4 0 0 0 4.8 4.2c.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4s-.3-.3-.6-.4Z"/></svg></a></div></div></div></article>';
+   '<div class="card-footer"><p class="content-date">◷ '+esc(item.date||"")+'</p><div class="card-actions">'+(driveFolderUrl!=="#"?'<button class="drive-gallery-btn" type="button" onclick="openDriveGallery(\''+esc(driveFolderUrl)+'\',\''+esc(item.title||"ഫോട്ടോകൾ / വീഡിയോകൾ")+'\')">▦ ഫോട്ടോ / വീഡിയോ</button>':"")+(youtubeUrl!=="#"?'<a class="card-play-btn" href="'+esc(youtubeUrl)+'" target="_blank" rel="noopener noreferrer">▶ വീഡിയോ</a>':"")+'<a class="whatsapp-share-btn" href="'+shareLink+'" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp-ൽ ഷെയർ ചെയ്യുക" title="WhatsApp-ൽ ഷെയർ ചെയ്യുക"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.2A12.6 12.6 0 0 0 5.1 22.1L3.4 28.6l6.7-1.7A12.7 12.7 0 1 0 16 3.2Zm0 22.8a10.1 10.1 0 0 1-5.1-1.4l-.4-.2-3.9 1 1-3.8-.3-.4A10.2 10.2 0 1 1 16 26Zm5.6-7.6c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.3 8.3 0 0 1-2.5-1.5 9.3 9.3 0 0 1-1.7-2.1c-.2-.3 0-.5.1-.7l.5-.6.3-.5c.1-.2 0-.4 0-.6s-.7-1.7-1-2.3c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4s-1.2 1.2-1.2 2.8 1.2 3.2 1.4 3.4a12.4 12.4 0 0 0 4.8 4.2c.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4s-.3-.3-.6-.4Z"/></svg></a></div></div></div></article>';
  }).join(""):'<div class="empty-state"><strong>വാർത്തകൾ ലഭ്യമല്ല</strong>പുതിയ വാർത്തകൾ പിന്നീട് ഇവിടെ കാണാം.</div>';
  resultCountEl.innerHTML=total?'ആകെ <strong>'+total+'</strong> വാർത്തകൾ':"വാർത്തകളൊന്നും ലഭ്യമല്ല";
  statusEl.textContent=total?(start+1)+" – "+Math.min(start+PAGE_SIZE,total)+" വാർത്തകൾ കാണിക്കുന്നു":"";
@@ -133,9 +134,12 @@ function renderPagination(totalPages,total){
  }));
  paginationInfoEl.textContent="പേജ് "+currentPage+" / "+totalPages+" · ഓരോ പേജിലും പരമാവധി "+PAGE_SIZE+" കാർഡുകൾ";
 }
+function extractDriveFolderId(url){try{const u=new URL(url);if(u.hostname!=="drive.google.com")return "";const m=u.pathname.match(/\/folders\/([a-zA-Z0-9_-]+)/);return m?m[1]:(u.searchParams.get("id")||"");}catch{return "";}}
+function openDriveGallery(folderUrl,title){const id=extractDriveFolderId(folderUrl);if(!id){alert("ശരിയായ Google Drive Folder Link നൽകുക.");return;}document.getElementById("driveModalTitle").textContent=title||"ഫോട്ടോകൾ / വീഡിയോകൾ";document.getElementById("driveGalleryFrame").src="https://drive.google.com/embeddedfolderview?id="+encodeURIComponent(id)+"#grid";document.getElementById("driveModal").style.display="flex";document.body.style.overflow="hidden";}
+function closeDriveGallery(){document.getElementById("driveModal").style.display="none";document.getElementById("driveGalleryFrame").src="";document.body.style.overflow="";}
 function openLightbox(el){const img=el.querySelector("img");if(!img||!img.src||img.src.endsWith("#"))return;document.getElementById("lightboxImg").src=img.src;document.getElementById("lightboxOverlay").style.display="flex";document.body.style.overflow="hidden";}
 function closeLightbox(){document.getElementById("lightboxOverlay").style.display="none";document.getElementById("lightboxImg").src="";document.body.style.overflow="";}
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeLightbox();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeLightbox();closeDriveGallery();}});
 async function loadNews(){
  try{
   if(!API_BASE)throw new Error("Cloudflare Worker URL config.js-ൽ ചേർത്തിട്ടില്ല.");
